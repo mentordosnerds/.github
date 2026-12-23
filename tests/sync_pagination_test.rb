@@ -27,13 +27,13 @@ class SyncPaginationTest < Minitest::Test
         #!/bin/sh
         case "$*" in
           *orgs/*) gh api repos ;;
-          *) printf '%s\n' '{"default_branch":"main","parent":{"clone_url":"https://example.org/parent.git"}}' ;;
+          *) printf '%s\n' '{"default_branch":"main","parent":{"default_branch":"master","clone_url":"https://example.org/parent.git"}}' ;;
         esac
       SH
       FileUtils.chmod(0755, Dir[File.join(bin, "*")])
       env = {"PATH" => "#{bin}:#{ENV.fetch('PATH')}", "GITHUB_REPOSITORY" => "demo/config", "COUNT" => count.to_s, "FAIL_LATER" => fail_later ? "1" : "0", "GITHUB_OUTPUT" => File.join(dir, "output")}
       commands = WORKFLOW.fetch("jobs").fetch("set-matrix").fetch("steps").map { |s| s.fetch("run").gsub(/\$\{\{ secrets.GITHUB_TOKEN \}\}/, "synthetic") }
-      _, err, status = Open3.capture3(env, "bash", "-eo", "pipefail", "-c", commands.join("\n"), chdir: dir)
+      _, err, status = Open3.capture3(env, "bash", "-e", "-c", commands.join("\n"), chdir: dir)
       result = status.success? ? JSON.parse(File.read(File.join(dir, "matrix.json"))) : nil
       [result, status.success?, err]
     end

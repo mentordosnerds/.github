@@ -18,6 +18,7 @@ jobs:
       env:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       run: |
+        set -o pipefail
         ORG_NAME="${GITHUB_REPOSITORY%%/*}"
         gh api --paginate --slurp "orgs/$ORG_NAME/repos?type=forks&per_page=100" | jq 'add' > repos.json
         : > matrix.txt
