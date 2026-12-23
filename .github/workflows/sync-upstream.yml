@@ -15,9 +15,12 @@ jobs:
     steps:
     - name: Get Forked Repos
       id: get-repos
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       run: |
-        ORG_NAME=$(echo $GITHUB_REPOSITORY | cut -d '/' -f 1)
-        curl -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" "https://api.github.com/orgs/$ORG_NAME/repos?type=forks" > repos.json
+        ORG_NAME="${GITHUB_REPOSITORY%%/*}"
+        gh api --paginate --slurp "orgs/$ORG_NAME/repos?type=forks&per_page=100" | jq 'add' > repos.json
+        : > matrix.txt
     - name: Get Parent Repos
       id: get-parents
       run: |
@@ -36,6 +39,7 @@ jobs:
         
   sync:
     needs: set-matrix
+    if: ${{ fromJson(needs.set-matrix.outputs.matrix).include[0] != null }}
     
     runs-on: ubuntu-latest
     
