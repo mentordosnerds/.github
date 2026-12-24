@@ -23,9 +23,10 @@ jobs:
       run: |
         jq -r '.[] | "\(.full_name) \(.clone_url) \(.url)"' repos.json | while read full_name clone url; do
           repoInfo=$(curl -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" $url)
-          parent=$(echo $repoInfo | jq -r '.parent.clone_url')
+          parent=$(echo "$repoInfo" | jq -er '.parent.clone_url | strings | select(length > 0)')
+          upstream_branch=$(echo "$repoInfo" | jq -er '.parent.default_branch | strings | select(length > 0)')
           default_branch=$(echo $repoInfo | jq -r '.default_branch')
-          echo "{\"name\":\"$full_name\", \"downstreamRepo\":\"$clone\", \"upstreamRepo\":\"$parent\", \"defaultBranch\":\"$default_branch\"}," >> matrix.txt
+          echo "{\"name\":\"$full_name\", \"downstreamRepo\":\"$clone\", \"upstreamRepo\":\"$parent\", \"defaultBranch\":\"$default_branch\", \"upstreamBranch\":\"$upstream_branch\"}," >> matrix.txt
         done
     - id: set-matrix 
       name: Generate Matrix from File list
@@ -48,6 +49,6 @@ jobs:
       with:
         upstream_repo: ${{ matrix.upstreamRepo }}
         downstream_repo: ${{ matrix.downstreamRepo }}
-        upstream_branch: ${{ matrix.defaultBranch }}
+        upstream_branch: ${{ matrix.upstreamBranch }}
         downstream_branch: ${{ matrix.defaultBranch }}
         token: ${{ secrets.GITHUB_TOKEN }}
