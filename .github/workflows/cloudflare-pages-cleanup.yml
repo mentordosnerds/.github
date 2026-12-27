@@ -3,6 +3,10 @@ name: Cleanup Cloudflare Pages deployments
 on:
   workflow_call:
     inputs:
+      runs-on:
+        type: string
+        description: 'JSON runner selector (labels or group), e.g. {"group":"Default"}'
+        default: '["ubuntu-latest"]'
       account-id:
         required: true
         type: string
@@ -22,7 +26,7 @@ permissions:
 
 jobs:
   cleanup:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(inputs.runs-on) }}
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
@@ -38,7 +42,7 @@ jobs:
           set -euo pipefail
 
           wrangler() {
-            npx --yes wrangler@4.127.1 "$@"
+            npm exec --yes --package=wrangler@4.127.1 -- wrangler "$@"
           }
           remote_heads="$(git ls-remote --heads origin \
             | jq -Rn '[inputs | capture("^(?<sha>[0-9a-f]+)\\trefs/heads/(?<branch>.+)$")]
