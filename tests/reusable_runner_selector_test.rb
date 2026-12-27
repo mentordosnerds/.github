@@ -1,8 +1,27 @@
 require "minitest/autorun"
 require "yaml"
 require "json"
+require "open3"
 
 class ReusableRunnerSelectorTest < Minitest::Test
+  def test_pages_uses_npm_without_a_separate_npx_binary
+    path = File.expand_path("../.github/workflows/cloudflare-pages-cleanup.yml", __dir__)
+    script = YAML.load_file(path).fetch("jobs").fetch("cleanup").fetch("steps").last.fetch("run")
+    wrapper = script[/^wrangler\(\) \{\n.*?^\}/m]
+    refute_nil wrapper
+
+    # Only the wrapper runs. An empty tool path keeps this test offline.
+    probe = <<~BASH
+      npm() { printf '%s\\0' "$@"; }
+      #{wrapper}
+      wrangler "$@"
+    BASH
+    args = ["pages", "deployment", "list", "--project-name", "fixture project", "--json"]
+    out, err, status = Open3.capture3({"PATH" => "/nonexistent"}, "/bin/bash", "-ec", probe, "probe", *args)
+    assert status.success?, err
+    assert_equal ["exec", "--yes", "--package=wrangler@4.127.1", "--", "wrangler", *args], out.split("\0")
+  end
+
   {"docker-build-push" => "build", "cloudflare-pages-cleanup" => "cleanup"}.each do |workflow, job|
     define_method("test_#{job}_runner_selector") do
       path = File.expand_path("../.github/workflows/#{workflow}.yml", __dir__)

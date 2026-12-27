@@ -42,7 +42,7 @@ jobs:
           set -euo pipefail
 
           wrangler() {
-            npx --yes wrangler@4.127.1 "$@"
+            npm exec --yes --package=wrangler@4.127.1 -- wrangler "$@"
           }
           remote_branches="$(git ls-remote --heads origin \
             | awk '{sub("^refs/heads/", "", $2); print $2}' \
